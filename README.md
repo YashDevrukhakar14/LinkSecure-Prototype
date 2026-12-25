@@ -168,6 +168,10 @@ The isolated security smoke test starts a temporary MongoDB itself:
 npm run test:security
 ```
 
+If the local MongoDB binary starts slowly, set `MONGOMS_STARTUP_TIMEOUT` to a higher
+number of milliseconds (default: `60000`) before running the security smoke or local
+development launcher.
+
 Provider-specific checks such as Azure upload, SMTP delivery, Google OAuth, and Atlas connectivity require valid credentials and are not exercised by the local smoke tests.
 
 ## API overview
