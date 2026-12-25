@@ -3,6 +3,7 @@ const { spawn } = require("child_process");
 const { randomBytes } = require("crypto");
 
 async function main() {
+  process.env.MONGOMS_STARTUP_TIMEOUT ||= "60000";
   const mongod = await MongoMemoryServer.create({
     instance: { dbName: "linksecure" },
   });

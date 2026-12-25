@@ -8,6 +8,7 @@ const LinkMapping = require("../dist/models/LinkMapping").default;
 const linksRouter = require("../dist/routes/links").default;
 
 async function main() {
+  process.env.MONGOMS_STARTUP_TIMEOUT ||= "60000";
   const mongo = await MongoMemoryServer.create({ instance: { dbName: "linksecure-security-test" } });
   let server;
 
