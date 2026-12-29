@@ -1,9 +1,9 @@
 import { Router, Request, Response } from "express";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import User from "../models/User";
 import EmailService from "../services/emailService";
+import { signSessionToken } from "../config/sessionAuth";
 
 const router = Router();
 
@@ -147,15 +147,12 @@ router.post("/login", async (req: Request, res: Response) => {
       await user.save();
     }
 
-    const JWT_SECRET = process.env.JWT_SECRET;
-    if (!JWT_SECRET) {
+    let token: string;
+    try {
+      token = signSessionToken(user._id.toString(), user.email);
+    } catch (error) {
       return res.status(500).json({ message: "Server authentication is not configured" });
     }
-    const token = jwt.sign(
-      { sub: user._id.toString(), email: user.email },
-      JWT_SECRET,
-      { expiresIn: "7d" }
-    );
 
     return res.json({
       token,

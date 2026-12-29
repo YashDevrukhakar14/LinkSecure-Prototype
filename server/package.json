@@ -10,6 +10,7 @@
     "dev:local": "node scripts/start-local.js",
     "test:e2e": "node scripts/e2e-local.js",
     "test:security": "npm run build && node scripts/security-smoke.js",
+    "test:session": "npm run build && node scripts/test-session-auth.js",
     "cleanup:trash": "node scripts/cleanupTrash.js",
     "test:email": "node scripts/test-email-service.js"
   },

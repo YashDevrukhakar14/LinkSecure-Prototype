@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { OAuth2Client } from 'google-auth-library';
-import jwt from 'jsonwebtoken';
 import User from '../models/User';
+import { signSessionToken } from '../config/sessionAuth';
 
 const router = Router();
 
@@ -76,11 +76,12 @@ router.get('/google/callback', async (req: Request, res: Response) => {
 		}
 
 		// Issue our JWT
-		const JWT_SECRET = process.env.JWT_SECRET;
-		if (!JWT_SECRET) {
+		let token: string;
+		try {
+			token = signSessionToken(user._id.toString(), user.email);
+		} catch (error) {
 			return res.status(500).send('Server authentication is not configured');
 		}
-		const token = jwt.sign({ sub: user._id.toString(), email: user.email }, JWT_SECRET, { expiresIn: '7d' });
 
 		// Redirect back to client with token
 		const redirectUrl = `${CLIENT_BASE_URL}/login?token=${encodeURIComponent(token)}`;

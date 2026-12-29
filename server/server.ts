@@ -195,7 +195,12 @@ const missingRequired = [
 if (missingRequired.length > 0) {
   console.error(`Missing required environment variables: ${missingRequired.join(", ")}`);
   process.exit(1);
-} 
+}
+
+if (JWT_SECRET!.length < 32) {
+  console.error("JWT_SECRET must contain at least 32 characters");
+  process.exit(1);
+}
 
 async function start() {
   try {

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import { verifySessionToken } from "../config/sessionAuth";
 
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
@@ -8,16 +9,14 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
 
   const token = header.slice("Bearer ".length);
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    return res.status(500).json({ message: "Server authentication is not configured" });
-  }
 
   try {
-    const payload = jwt.verify(token, secret) as any;
-    // Map the JWT payload to the expected user structure
+    const payload = verifySessionToken(token);
+    if (!mongoose.Types.ObjectId.isValid(payload.sub)) {
+      return res.status(401).json({ message: "Invalid token subject" });
+    }
     (req as any).user = {
-      id: payload.sub, // JWT uses 'sub' field for user ID
+      id: payload.sub,
       email: payload.email
     };
     next();
