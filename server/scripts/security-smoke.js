@@ -3,7 +3,7 @@ const { randomBytes } = require("node:crypto");
 const express = require("express");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
-const jwt = require("jsonwebtoken");
+const { signSessionToken } = require("../dist/config/sessionAuth");
 const LinkMapping = require("../dist/models/LinkMapping").default;
 const linksRouter = require("../dist/routes/links").default;
 
@@ -44,7 +44,7 @@ async function main() {
     assert.equal(unauthenticatedCreate.status, 401, "short-link creation must require authentication");
 
     const userId = new mongoose.Types.ObjectId().toString();
-    const token = jwt.sign({ sub: userId, email: "security-test@example.invalid" }, process.env.JWT_SECRET);
+    const token = signSessionToken(userId, "security-test@example.invalid");
     const arbitraryPathCreate = await fetch(`${baseUrl}/api/links/create`, {
       method: "POST",
       headers: {
