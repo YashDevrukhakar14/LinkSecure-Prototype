@@ -4,6 +4,22 @@ LinkSecure is a web application for storing files and sharing them through contr
 
 > LinkSecure is an application prototype, not a certified end-to-end encrypted storage service. Files are processed by the backend and storage provider. Use HTTPS and a private Azure Blob container in production.
 
+## Table of Contents
+
+- [Features](#features)
+- [Technology](#technology)
+- [Architecture](#architecture)
+- [Repository layout](#repository-layout)
+- [Prerequisites](#prerequisites)
+- [Quick start](#ubuntu-quick-start)
+- [Environment configuration](#environment-configuration)
+- [Build, lint, and tests](#build-lint-and-tests)
+- [API overview](#api-overview)
+- [Security notes](#security-notes)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Known limitations](#known-limitations)
+
 ## Features
 
 - Email/password authentication, optional Google OAuth, email verification, and optional two-factor authentication.
@@ -35,6 +51,27 @@ flowchart LR
 ```
 
 The client source is in `client/src`. Express routes are in `server/routes`, models are in `server/models`, auth and upload middleware are in `server/middleware`, and persistence integrations are in `server/services`. `server/scripts/start-local.js` starts the API with a temporary MongoDB Memory Server for local development.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Owner
+  actor Visitor
+  participant API as Express API
+  participant DB as MongoDB
+  participant Store as Local / Azure Storage
+
+  Owner->>API: POST /api/v1/links/create (Bearer JWT)
+  API->>DB: Verify file ownership & save LinkMapping
+  API-->>Owner: 201 Created (short_code)
+  Visitor->>API: POST /api/links/verify/:shortCode (password)
+  API->>DB: Check status != revoked, expiry, bcrypt hash
+  API-->>Visitor: 200 OK (downloadToken)
+  Visitor->>API: GET /api/links/:shortCode/verify-token
+  API->>Store: Stream file or 302 redirect to SAS URL
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component details and storage modes.
 
 ## Repository layout
 
@@ -171,6 +208,21 @@ npm run test:security
 If the local MongoDB binary starts slowly, set `MONGOMS_STARTUP_TIMEOUT` to a higher
 number of milliseconds (default: `60000`) before running the security smoke or local
 development launcher.
+
+Session JWT checks can be run independently without MongoDB:
+
+```bash
+npm run test:session
+```
+
+### Observed Local Validation Results
+
+| Check | Command | Result |
+|---|---|---|
+| Production build (client + server) | `npm run build` | **PASS** — Vite bundle and `tsc --skipLibCheck` succeed |
+| Session JWT unit checks | `npm run test:session` | **PASS** — issuer, audience, subject, secret-length, and signature checks pass |
+| Isolated security smoke test | `MONGOMS_STARTUP_TIMEOUT=120000 npm run test:security` | **PASS** — 4/4 checks (`revokedLinkRejected`, `unauthenticatedLinkCreationRejected`, `arbitraryBlobPathRejected`, `passwordAttemptsRateLimited`) |
+| Client ESLint | `npm run lint` | **FAIL (84 problems)** — 52 errors, 32 warnings in `client/src/` (mostly `@typescript-eslint/no-explicit-any` and `react-hooks/exhaustive-deps`) |
 
 Provider-specific checks such as Azure upload, SMTP delivery, Google OAuth, and Atlas connectivity require valid credentials and are not exercised by the local smoke tests.
 
