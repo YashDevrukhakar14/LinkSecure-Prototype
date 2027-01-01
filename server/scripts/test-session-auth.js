@@ -24,4 +24,22 @@ assert.throws(() => verifySessionToken(jwt.sign(
   { issuer: "different-service", audience: SESSION_AUDIENCE }
 )));
 
-console.log("Session JWT issuer, audience, subject, and signature checks passed");
+assert.throws(() => verifySessionToken(jwt.sign(
+  { sub: userId, email: "user@example.com" },
+  process.env.JWT_SECRET,
+  { issuer: SESSION_ISSUER, audience: "wrong-audience" }
+)));
+
+assert.throws(() => verifySessionToken(jwt.sign(
+  { sub: userId, email: "user@example.com" },
+  "a-completely-different-32-plus-char-secret",
+  { issuer: SESSION_ISSUER, audience: SESSION_AUDIENCE }
+)));
+
+const { getSessionJwtSecret } = require("../dist/config/sessionAuth");
+const originalSecret = process.env.JWT_SECRET;
+process.env.JWT_SECRET = "too-short";
+assert.throws(() => getSessionJwtSecret(), /at least 32 characters/);
+process.env.JWT_SECRET = originalSecret;
+
+console.log("Session JWT issuer, audience, subject, secret-length, and signature checks passed");
