@@ -46,9 +46,9 @@ router.get('/:token', async (req: Request, res: Response, next: NextFunction) =>
     if (secureLink.passwordHash) {
       const provided = (req.query.password as string) || req.get('x-secure-password') || '';
       const [salt, storedHash] = (secureLink.passwordHash as string).split(':');
-      const { scryptSync } = require('crypto');
-      const computed = provided ? scryptSync(provided, salt, 64).toString('hex') : '';
-      const ok = !!provided && computed === storedHash;
+      const computedBuf = provided && salt ? scryptSync(provided, salt, 64) : null;
+      const storedBuf = storedHash ? Buffer.from(storedHash, 'hex') : null;
+      const ok = !!(computedBuf && storedBuf && computedBuf.length === storedBuf.length && timingSafeEqual(computedBuf, storedBuf));
       if (!ok) {
         return res.status(401).json({ success: false, error: 'Password required', message: 'Valid password is required.' });
       }
@@ -91,7 +91,7 @@ router.get('/:token', async (req: Request, res: Response, next: NextFunction) =>
 
       // Set appropriate headers for file viewing
       res.setHeader('Content-Type', file.mimeType);
-      res.setHeader('Content-Disposition', `inline; filename="${file.originalName}"`);
+      res.setHeader('Content-Disposition', `inline; filename="${file.originalName.replace(/["\r\n]/g, '_')}"`);
       res.setHeader('Content-Length', file.fileSize);
       res.setHeader('Cache-Control', 'private, max-age=3600'); // Cache for 1 hour
 
@@ -219,7 +219,7 @@ router.get('/:token/download', async (req: Request, res: Response, next: NextFun
 
       // Set appropriate headers for file download
       res.setHeader('Content-Type', file.mimeType);
-      res.setHeader('Content-Disposition', `attachment; filename="${file.originalName}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${file.originalName.replace(/["\r\n]/g, '_')}"`);
       res.setHeader('Content-Length', file.fileSize);
 
       // Stream the file
@@ -232,7 +232,7 @@ router.get('/:token/download', async (req: Request, res: Response, next: NextFun
 
     // Set appropriate headers for file download
     res.setHeader('Content-Type', file.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${file.originalName}"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.originalName.replace(/["\r\n]/g, '_')}"`);
     res.setHeader('Content-Length', file.fileSize);
 
     // Watermark signal header for client-side overlay if needed
