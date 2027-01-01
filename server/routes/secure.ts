@@ -1,6 +1,8 @@
 import express, { Request, Response, NextFunction } from 'express';
+import { scryptSync, timingSafeEqual } from 'crypto';
 import { SecureLinkService } from '../services/secureLinkService';
 import { fileStorageService } from '../services/fileStorage';
+import { verifySessionToken } from '../config/sessionAuth';
 
 const router = express.Router();
 
@@ -18,11 +20,8 @@ router.get('/:token', async (req: Request, res: Response, next: NextFunction) =>
     let userAccessLevel = null;
     if (req.headers.authorization?.startsWith('Bearer ')) {
       try {
-        const jwt = require('jsonwebtoken');
-        const token = req.headers.authorization.slice(7);
-        const secret = process.env.JWT_SECRET;
-        if (!secret) throw new Error("JWT secret is not configured");
-        const payload = jwt.verify(token, secret) as any;
+        const bearerToken = req.headers.authorization.slice(7);
+        const payload = verifySessionToken(bearerToken);
         const userId = payload.sub;
 
         // Check direct access
@@ -169,11 +168,8 @@ router.get('/:token/download', async (req: Request, res: Response, next: NextFun
     let userAccessLevel = null;
     if (req.headers.authorization?.startsWith('Bearer ')) {
       try {
-        const jwt = require('jsonwebtoken');
-        const token = req.headers.authorization.slice(7);
-        const secret = process.env.JWT_SECRET;
-        if (!secret) throw new Error("JWT secret is not configured");
-        const payload = jwt.verify(token, secret) as any;
+        const bearerToken = req.headers.authorization.slice(7);
+        const payload = verifySessionToken(bearerToken);
         const userId = payload.sub;
 
         // Check direct access
